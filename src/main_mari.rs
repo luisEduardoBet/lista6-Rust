@@ -19,6 +19,9 @@ fn mod_pow(mut base: u64, mut exp: u64, modulus: u64) -> u64 {
     result as u64
 }
 
+
+
+
 // Máximo Divisor Comum (Algoritmo de Euclides simples)
 fn mdc(mut a: u64, mut b: u64) -> u64 {
     while b != 0 {

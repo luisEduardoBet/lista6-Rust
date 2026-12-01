@@ -1,5 +1,5 @@
-use rand; 
-use num_bigint::{self, BigRng010, BigUint};
+use rand::{self}; 
+use num_bigint::{self, BigInt, BigRng010, BigUint};
 use num_traits::{One, Zero};
 
 
@@ -103,6 +103,71 @@ fn gera_primo(n: u32) -> BigUint{
 
 }
 
+pub fn euclides_estendido(a: &BigUint, b: &BigUint) -> (BigInt, BigInt, BigInt) {
+    let one = BigInt::one();
+    let zero = BigInt::zero();
+
+    let mut r = BigInt::from(a.clone());
+    let mut r1 = BigInt::from(b.clone());
+    let mut u = one.clone();
+    let mut v = zero.clone();
+    let mut u1 = zero.clone();
+    let mut v1 = one.clone();
+
+    while !r1.is_zero() {
+        let q = &r / &r1;
+
+        let rs = r;
+        let us = u;
+        let vs = v;
+
+        let r1_ant = r1;
+        let u1_ant = u1;
+        let v1_ant = v1;
+
+        r = r1_ant.clone();
+        u = u1_ant.clone();
+        v = v1_ant.clone();
+
+        r1 = rs - &q * r1_ant;
+        u1 = us - &q * u1_ant;
+        v1 = vs - &q * v1_ant;
+    }
+
+    (r, u, v)
+}
+
+
+
+pub fn gerar_chaves(){ 
+    
+    let one = BigUint::ONE;
+    let mut rng = rand::rng();
+
+    let dois = BigUint::from(2u32); 
+    let key_size = 1024;
+    let p = gera_primo(key_size); 
+    let mut q = gera_primo(key_size);
+
+    while p == q{
+        q = gera_primo(key_size);
+    }
+
+    let n =  &p * &q; 
+    let euler_tot =  (&p - &one) * (&q - &one);
+    let mut e = rng.random_biguint_range(&dois, &euler_tot);
+
+    let (mut mdc, mut x1, mut x2) = euclides_estendido(&euler_tot, &e);
+
+    while !mdc.is_one(){
+        e =  rng.random_biguint_range(&dois, &euler_tot);
+        (mdc, x1, x2) = euclides_estendido(&euler_tot, &e);
+    }
+
+
+
+}
+
 
 
 fn main() { 
@@ -110,9 +175,7 @@ fn main() {
     let n: u32 = 1024;
 
 
-    println!("{:#?}",gera_primo(n));
-
-
+    gerar_chaves();
 
 }
 
