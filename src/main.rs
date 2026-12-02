@@ -208,7 +208,7 @@ pub fn decrypt(key: &(BigUint, BigUint), path: &str, out_path: &str) -> io::Resu
         let c = BigUint::parse_bytes(linha.trim().as_bytes(), 16)
             .expect("linha inválida");
         let m = c.modpow(exp, n);
-        bytes.push(m.to_bytes_be()[0]); // m < 256, então é 1 byte
+        bytes.push(m.to_bytes_be()[0]); 
     }
 
     fs::write(out_path, bytes)
