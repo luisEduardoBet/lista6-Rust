@@ -1,5 +1,6 @@
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Write};
+use std::time::Instant;
 use rand::{self}; 
 use num_bigint::{self, BigInt, BigRng010, BigUint};
 use num_traits::{One, Zero};
@@ -141,16 +142,30 @@ pub fn euclides_estendido(a: &BigUint, b: &BigUint) -> (BigInt, BigInt, BigInt) 
 
 
 
-pub fn gerar_chaves() -> ((BigUint, BigUint),(BigUint, BigUint)){ 
+pub fn mdc(a: &BigUint, b: &BigUint) -> BigUint {
+    let mut x = a.clone();
+    let mut y = b.clone();
+    while !y.is_zero() {
+        let r = &x % &y;
+        x = y;
+        y = r;
+    }
+    x
+}
+
+
+pub fn gerar_chaves(n:u32) -> ((BigUint, BigUint),(BigUint, BigUint)){ 
     
     let one = BigUint::ONE;
     let mut rng = rand::rng();
     let max_public = BigUint::from(65537u32);
 
     let dois = BigUint::from(2u32); 
-    let key_size = 1024;
+    let key_size = n;
     let p = gera_primo(key_size); 
     let mut q = gera_primo(key_size);
+
+   // println!("p: {:#?} | q: {:#?}", p, q);
 
     while p == q{
         q = gera_primo(key_size);
@@ -201,7 +216,7 @@ pub fn encrypt(key: &(BigUint, BigUint), path: &str, out_path: &str) -> io::Resu
 pub fn decrypt(key: &(BigUint, BigUint), path: &str, out_path: &str) -> io::Result<()> {
     let (n, exp) = key;
 
-    let texto = fs::read_to_string(path)?;
+    let texto: String = fs::read_to_string(path)?;
     let mut bytes = Vec::new();
 
     for linha in texto.lines() {
@@ -215,16 +230,126 @@ pub fn decrypt(key: &(BigUint, BigUint), path: &str, out_path: &str) -> io::Resu
 }
 
 
+// -----------------------------  Fatoracao ----------------------------------------------
+
+pub fn fatorar_forca_bruta(n: &BigUint) -> Option<(BigUint, BigUint)> {
+    let two = BigUint::from(2u32);
+    if !n.bit(0) {
+        return Some((two.clone(), n / &two));
+    }
+
+    let limite = n.sqrt();
+    let mut i = BigUint::from(3u32);
+    while i <= limite {
+        if (n % &i).is_zero() {
+            return Some((i.clone(), n / &i));
+        }
+        i += &two;
+    }
+    None
+}
+
+pub fn fatorar_pollard_rho(n: &BigUint) -> Option<(BigUint, BigUint)> {
+    let one = BigUint::one();
+    let two = BigUint::from(2u32);
+
+    if !n.bit(0) {
+        return Some((two.clone(), n / &two));
+    }
+    if eh_primo(n, 20) {
+        return None;
+    }
+
+    let mut rng = rand::rng();
+    let f = |x: &BigUint, c: &BigUint, m: &BigUint| -> BigUint { ((x * x) + c) % m };
+
+    loop {
+        let c = rng.random_biguint_range(&one, n);
+        let mut x = rng.random_biguint_range(&two, n);
+        let mut y = x.clone();
+        let mut d = one.clone();
+
+        while d == one {
+            x = f(&x, &c, n);
+            y = f(&f(&y, &c, n), &c, n);
+
+            let diff = if x >= y { &x - &y } else { &y - &x };
+            d = mdc(&diff, n);
+        }
+
+        if &d != n {
+            return Some((d.clone(), n / &d));
+        }
+    }
+}
+
+
+
+
+
+
+
+
 
 fn main() -> io::Result<()>{ 
 
-    let (public, private) =  gerar_chaves();
 
-    encrypt(&public, "./arquivo.txt", "./arq_cifrado")?;
-    println!("cifrado!");
 
-    decrypt(&private, "./arq_cifrado", "decifrado.txt")?;
-    println!("decifrado!");
+    let mut arquivo = OpenOptions::new()
+        .create(true)
+        .write(true)
+        .open("./tempos.txt")?;
+
+
+    let vetor = vec![8,16,32,64,128,256,512,1024]; 
+     
+
+    for i in vetor{ 
+
+        let inicio_chave = Instant::now();
+        let (public, private) =  gerar_chaves(i);
+        let fim_chave = inicio_chave.elapsed().as_secs_f64();
+
+
+        // encrypt(&public, "./arquivo.txt", "./arq_cifrado")?;
+        // println!("cifrado!");
+
+        // decrypt(&private, "./arq_cifrado", "decifrado.txt")?;
+        // println!("decifrado!");
+
+        let mut fim_brute:f64 = 0.0;
+        let mut fim_pollard:f64 = 0.0;
+
+        if i <= 32 {
+
+            let inicio_brute = Instant::now(); 
+            let brute =  fatorar_forca_bruta(&public.0);
+            fim_brute = inicio_brute.elapsed().as_secs_f64();
+
+            let unwapred = brute.unwrap();
+            let teste = unwapred.0 * unwapred.1; 
+
+            assert_eq!(public.0, teste, "forca bruta,ok");
+
+        
+            let inicio_pollard = Instant::now();
+            let x = fatorar_pollard_rho(&public.0);
+            fim_pollard = inicio_pollard.elapsed().as_secs_f64();
+
+            let unwraped2 = x.unwrap(); 
+            let teste2 = unwraped2.0 * unwraped2.1; 
+
+
+
+            assert_eq!(public.0, teste2, "pollard, ok");
+
+            
+        }
+
+
+        writeln!(arquivo, "{:#?}, {:#?},{:#?},{:#?}", i,fim_chave, fim_brute, fim_pollard)?;
+
+    }
 
     Ok(())
 
