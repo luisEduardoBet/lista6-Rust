@@ -1,3 +1,5 @@
+use std::fs::{self, File};
+use std::io::{self, BufWriter, Write};
 use rand::{self}; 
 use num_bigint::{self, BigInt, BigRng010, BigUint};
 use num_traits::{One, Zero};
@@ -180,16 +182,51 @@ pub fn gerar_chaves() -> ((BigUint, BigUint),(BigUint, BigUint)){
 }
 
 
+pub fn encrypt(key: &(BigUint, BigUint), path: &str, out_path: &str) -> io::Result<()> {
+    let (n, exp) = key;
 
-fn main() { 
+    let dados = fs::read(path)?;
+    let mut out = BufWriter::new(File::create(out_path)?);
+
+    for byte in dados {
+        let m = BigUint::from(byte);
+        let c = m.modpow(exp, n);
+        writeln!(out, "{:x}", c)?;
+    }
+
+    out.flush()
+}
+
+
+pub fn decrypt(key: &(BigUint, BigUint), path: &str, out_path: &str) -> io::Result<()> {
+    let (n, exp) = key;
+
+    let texto = fs::read_to_string(path)?;
+    let mut bytes = Vec::new();
+
+    for linha in texto.lines() {
+        let c = BigUint::parse_bytes(linha.trim().as_bytes(), 16)
+            .expect("linha inválida");
+        let m = c.modpow(exp, n);
+        bytes.push(m.to_bytes_be()[0]); // m < 256, então é 1 byte
+    }
+
+    fs::write(out_path, bytes)
+}
+
+
+
+fn main() -> io::Result<()>{ 
 
     let (public, private) =  gerar_chaves();
 
-    println!("{:?}", public); 
+    encrypt(&public, "./arquivo.txt", "./arq_cifrado")?;
+    println!("cifrado!");
 
-    println!("\n");
-    println!("{:?}", private); 
+    decrypt(&private, "./arq_cifrado", "decifrado.txt")?;
+    println!("decifrado!");
 
+    Ok(())
 
 }
 
