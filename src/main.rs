@@ -117,7 +117,7 @@ pub fn euclides_estendido(a: &BigUint, b: &BigUint) -> (BigInt, BigInt, BigInt) 
     while !r1.is_zero() {
         let q = &r / &r1;
 
-        let rs = r;
+        let rs: BigInt = r;
         let us = u;
         let vs = v;
 
@@ -139,10 +139,11 @@ pub fn euclides_estendido(a: &BigUint, b: &BigUint) -> (BigInt, BigInt, BigInt) 
 
 
 
-pub fn gerar_chaves(){ 
+pub fn gerar_chaves() -> ((BigUint, BigUint),(BigUint, BigUint)){ 
     
     let one = BigUint::ONE;
     let mut rng = rand::rng();
+    let max_public = BigUint::from(65537u32);
 
     let dois = BigUint::from(2u32); 
     let key_size = 1024;
@@ -155,15 +156,25 @@ pub fn gerar_chaves(){
 
     let n =  &p * &q; 
     let euler_tot =  (&p - &one) * (&q - &one);
-    let mut e = rng.random_biguint_range(&dois, &euler_tot);
-
-    let (mut mdc, mut x1, mut x2) = euclides_estendido(&euler_tot, &e);
+    
+    let mut e = rng.random_biguint_range(&dois, &max_public);
+    let (mut mdc, mut x1, _) = euclides_estendido(&e, &euler_tot);
 
     while !mdc.is_one(){
-        e =  rng.random_biguint_range(&dois, &euler_tot);
-        (mdc, x1, x2) = euclides_estendido(&euler_tot, &e);
+        e =  rng.random_biguint_range(&dois, &max_public);
+        (mdc, x1, _) = euclides_estendido(&e, &euler_tot);
     }
 
+
+    let aux = BigInt::from(euler_tot.clone());
+    let normalizado = (((x1 % &aux) + &aux) % &aux).to_biguint().unwrap(); 
+
+
+    
+    let public_key =  (n.clone(), e);
+    let private_key = (n, normalizado);
+    
+    (public_key, private_key)
 
 
 }
@@ -172,10 +183,13 @@ pub fn gerar_chaves(){
 
 fn main() { 
 
-    let n: u32 = 1024;
+    let (public, private) =  gerar_chaves();
 
+    println!("{:?}", public); 
 
-    gerar_chaves();
+    println!("\n");
+    println!("{:?}", private); 
+
 
 }
 
