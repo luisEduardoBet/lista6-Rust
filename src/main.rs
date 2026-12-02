@@ -303,12 +303,24 @@ fn main() -> io::Result<()>{
 
     let vetor = vec![8,16,32,64,128,256,512,1024]; 
      
+        let inicio_chave = Instant::now();
+        let (public, private) =  gerar_chaves(1024);
+        let fim_chave = inicio_chave.elapsed().as_secs_f64();
 
-    for i in vetor{ 
+
+        encrypt(&public, "./arquivo.txt", "./arq_cifrado")?;
+        println!("cifrado!");
+
+        decrypt(&private, "./arq_cifrado", "decifrado.txt")?;
+        println!("decifrado!");
+
+
+
+   /*  for i in vetor{ 
 
         let inicio_chave = Instant::now();
         let (public, private) =  gerar_chaves(i);
-        let fim_chave = inicio_chave.elapsed().as_secs_f64();
+        let fim_chave = inicio_chave.elapsed().as_secs_f64(); 
 
 
         // encrypt(&public, "./arquivo.txt", "./arq_cifrado")?;
@@ -349,7 +361,7 @@ fn main() -> io::Result<()>{
 
         writeln!(arquivo, "{:#?}, {:#?},{:#?},{:#?}", i,fim_chave, fim_brute, fim_pollard)?;
 
-    }
+    } */
 
     Ok(())
 
